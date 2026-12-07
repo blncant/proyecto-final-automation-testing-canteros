@@ -79,3 +79,21 @@ class InventoryPage:
         """Devuelve el precio (con el $) del primer producto del catálogo."""
         primer_producto = self.obtener_productos()[0]
         return primer_producto.find_element(*self._ITEM_PRICE).text
+
+    def _obtener_producto_por_nombre(self, nombre: str):
+        """Busca en el catálogo el producto con ese nombre y devuelve su elemento."""
+        for producto in self.obtener_productos():
+            if producto.find_element(*self._ITEM_NAME).text == nombre:
+                return producto
+        raise ValueError(f"No se encontró el producto '{nombre}' en el catálogo")
+
+    def agregar_producto_por_nombre(self, nombre: str):
+        """Agrega al carrito el producto con ese nombre."""
+        producto = self._obtener_producto_por_nombre(nombre)
+        producto.find_element(*self._ADD_BUTTONS).click()  # el botón DENTRO de ese producto
+        return self
+
+    def obtener_precio_producto(self, nombre: str) -> str:
+        """Devuelve el precio (con el $) del producto con ese nombre."""
+        producto = self._obtener_producto_por_nombre(nombre)
+        return producto.find_element(*self._ITEM_PRICE).text
