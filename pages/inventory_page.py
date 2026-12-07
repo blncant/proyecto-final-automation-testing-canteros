@@ -1,5 +1,5 @@
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support.ui import Select, WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
 
@@ -12,6 +12,9 @@ class InventoryPage:
     _CART_LINK = (By.CLASS_NAME, "shopping_cart_link")
     _MENU_BUTTON = (By.ID, "react-burger-menu-btn")
     _LOGOUT_LINK = (By.ID, "logout_sidebar_link")
+    _SORT_FILTER = (By.CLASS_NAME, "product_sort_container")
+    _ITEM_NAME = (By.CLASS_NAME, "inventory_item_name")
+    _ITEM_PRICE = (By.CLASS_NAME, "inventory_item_price")
 
     def __init__(self, driver):
         self.driver = driver
@@ -53,3 +56,26 @@ class InventoryPage:
         logout_link.click()
         from pages.login_page import LoginPage
         return LoginPage(self.driver)
+
+    def esta_menu_visible(self) -> bool:
+        """Devuelve True si el botón del menú lateral se muestra."""
+        return self.driver.find_element(*self._MENU_BUTTON).is_displayed()
+
+    def esta_filtro_visible(self) -> bool:
+        """Devuelve True si el desplegable de orden se muestra."""
+        return self.driver.find_element(*self._SORT_FILTER).is_displayed()
+
+    def obtener_opciones_filtro(self):
+        """Devuelve los textos de las opciones del filtro de orden."""
+        filtro = Select(self.driver.find_element(*self._SORT_FILTER))
+        return [opcion.text for opcion in filtro.options]
+
+    def obtener_nombre_primer_producto(self) -> str:
+        """Devuelve el nombre del primer producto del catálogo."""
+        primer_producto = self.obtener_productos()[0]
+        return primer_producto.find_element(*self._ITEM_NAME).text
+
+    def obtener_precio_primer_producto(self) -> str:
+        """Devuelve el precio (con el $) del primer producto del catálogo."""
+        primer_producto = self.obtener_productos()[0]
+        return primer_producto.find_element(*self._ITEM_PRICE).text
