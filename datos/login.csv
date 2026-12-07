@@ -1,0 +1,8 @@
+usuario,clave,debe_funcionar,descripcion
+standard_user,secret_sauce,True,Usuario estandar valido
+locked_out_user,secret_sauce,False,Usuario bloqueado
+standard_user,clave_incorrecta,False,Clave incorrecta
+usuario_inexistente,secret_sauce,False,Usuario inexistente
+,secret_sauce,False,Usuario vacio
+standard_user,,False,Clave vacia
+,,False,Usuario y clave vacios
