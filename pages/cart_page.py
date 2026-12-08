@@ -1,7 +1,12 @@
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
+import logging
+
 from selenium.common.exceptions import StaleElementReferenceException
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
+
+logger = logging.getLogger(__name__)
+
 
 class CartPage:
     # LOCATORS
@@ -18,6 +23,7 @@ class CartPage:
         # SauceDemo cambia la URL antes de dibujar el carrito: esperamos un elemento
         # que solo existe en el carrito (el botón Checkout) para saber que ya cargó
         self.wait.until(EC.visibility_of_element_located(self._CHECKOUT_BUTTON))
+        logger.info("Página del carrito cargada")
 
     def obtener_productos_en_carrito(self):
         """Devuelve la lista de elementos de producto que hay en el carrito."""
@@ -32,17 +38,21 @@ class CartPage:
         espera = WebDriverWait(
             self.driver, 10, ignored_exceptions=[StaleElementReferenceException]
         )
-        return espera.until(
+        nombres = espera.until(
             lambda driver: ([e.text for e in driver.find_elements(*self._ITEM_NAMES)],)
         )[0]
+        logger.info("Productos en el carrito: %s", nombres)
+        return nombres
 
     def continuar_comprando(self):
         """Vuelve al inventario y devuelve la InventoryPage."""
+        logger.info("Volviendo al inventario (Continue Shopping)")
         self.driver.find_element(*self._CONTINUE_SHOPPING).click()
         from pages.inventory_page import InventoryPage
         return InventoryPage(self.driver)
 
     def proceder_checkout(self):
         """Inicia el checkout. Por ahora devuelve self; cuando exista CheckoutPage, devolverá esa."""
+        logger.info("Iniciando el checkout")
         self.driver.find_element(*self._CHECKOUT_BUTTON).click()
         return self

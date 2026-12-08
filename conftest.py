@@ -2,15 +2,15 @@
 conftest.py: fixtures compartidas por todos los tests.
 Pytest lo encuentra solo; no hay que importarlo.
 """
-import time
+
 import base64
 import logging
 import re
-
-import pytest_html
-from pytest_metadata.plugin import metadata_key
+import time
 
 import pytest
+import pytest_html
+from pytest_metadata.plugin import metadata_key
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.chrome.service import Service
@@ -21,7 +21,7 @@ from utils.helpers import CLAVE_VALIDA, USUARIO_VALIDO, capturar_pantalla, esper
 
 logger = logging.getLogger(__name__)
 
-AUTOR = "BC"  # completá con tu nombre y apellido
+AUTOR = "BC"
 
 
 @pytest.fixture(scope="function")
@@ -64,6 +64,7 @@ def usuario_logueado(driver, credenciales_validas):
     esperar_url_contiene(driver, "/inventory.html")  # esperamos a que cargue el inventario
     return InventoryPage(driver)
 
+
 def pytest_configure(config):
     """Agrega datos propios al bloque Environment del reporte HTML."""
     config.stash[metadata_key]["Autor"] = AUTOR
@@ -84,6 +85,9 @@ def pytest_runtest_makereport(item, call):
     # Solo nos interesan las fallas durante la preparación (setup) o el test (call)
     if reporte.when not in ("setup", "call") or not reporte.failed:
         return
+    
+    # Registramos el motivo de la falla en el log (también para los tests de API)
+    logger.error("Test fallido: %s\n%s", item.name, reporte.longreprtext)
 
     driver = item.funcargs.get("driver")  # los tests de API no usan navegador
     if driver is None:
