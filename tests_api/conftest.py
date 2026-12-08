@@ -22,3 +22,10 @@ def api_reqres():
     sesion.headers.update({"x-api-key": api_key})
     yield sesion
     sesion.close()
+
+@pytest.fixture(scope="session")
+def api_posts():
+    """Sesión de requests para JSONPlaceholder (no necesita clave de API)."""
+    sesion = requests.Session()
+    yield sesion
+    sesion.close()
