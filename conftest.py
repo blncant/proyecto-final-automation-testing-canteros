@@ -3,6 +3,12 @@ conftest.py: fixtures compartidas por todos los tests.
 Pytest lo encuentra solo; no hay que importarlo.
 """
 import time
+import base64
+import logging
+import re
+
+import pytest_html
+from pytest_metadata.plugin import metadata_key
 
 import pytest
 from selenium import webdriver
@@ -11,7 +17,11 @@ from selenium.webdriver.chrome.service import Service
 
 from pages.inventory_page import InventoryPage
 from pages.login_page import LoginPage
-from utils.helpers import CLAVE_VALIDA, USUARIO_VALIDO, esperar_url_contiene
+from utils.helpers import CLAVE_VALIDA, USUARIO_VALIDO, capturar_pantalla, esperar_url_contiene
+
+logger = logging.getLogger(__name__)
+
+AUTOR = "BC"  # completá con tu nombre y apellido
 
 
 @pytest.fixture(scope="function")
@@ -53,3 +63,39 @@ def usuario_logueado(driver, credenciales_validas):
     )
     esperar_url_contiene(driver, "/inventory.html")  # esperamos a que cargue el inventario
     return InventoryPage(driver)
+
+def pytest_configure(config):
+    """Agrega datos propios al bloque Environment del reporte HTML."""
+    config.stash[metadata_key]["Autor"] = AUTOR
+    config.stash[metadata_key]["Proyecto"] = "Framework de automatización: SauceDemo (UI) y APIs"
+
+
+def pytest_html_report_title(report):
+    """Título que aparece arriba del reporte HTML."""
+    report.title = "Reporte de pruebas automatizadas"
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    """Si un test de UI falla, saca una captura y la incrusta en el reporte HTML."""
+    outcome = yield                      # dejamos que pytest arme el resultado del test
+    reporte = outcome.get_result()
+
+    # Solo nos interesan las fallas durante la preparación (setup) o el test (call)
+    if reporte.when not in ("setup", "call") or not reporte.failed:
+        return
+
+    driver = item.funcargs.get("driver")  # los tests de API no usan navegador
+    if driver is None:
+        return
+
+    nombre = re.sub(r"[^\w\-]+", "_", item.name)  # nombre de archivo sin símbolos raros
+    try:
+        ruta = capturar_pantalla(driver, nombre)
+        with open(ruta, "rb") as archivo:
+            imagen = base64.b64encode(archivo.read()).decode()
+        extras = getattr(reporte, "extras", [])
+        extras.append(pytest_html.extras.png(imagen, "Captura al fallar"))
+        reporte.extras = extras
+    except Exception as error:
+        logger.error("No se pudo adjuntar la captura de %s: %s", item.name, error)

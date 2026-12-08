@@ -62,3 +62,4 @@ def capturar_pantalla(driver, nombre_test):
     ruta = os.path.join(CARPETA_CAPTURAS, f"{nombre_test}_{marca_tiempo}.png")
     driver.save_screenshot(ruta)
     logger.error("Test fallido. Captura guardada en %s", ruta)
+    return ruta
