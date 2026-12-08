@@ -1,7 +1,12 @@
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import Select, WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
+import logging
+
 from selenium.common.exceptions import StaleElementReferenceException
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import Select, WebDriverWait
+
+logger = logging.getLogger(__name__)
+
 
 class InventoryPage:
     # LOCATORS
@@ -22,7 +27,9 @@ class InventoryPage:
 
     def obtener_titulo(self):
         """Devuelve el título de la página (en SauceDemo: "Products")."""
-        return self.driver.find_element(*self._TITLE).text
+        titulo = self.driver.find_element(*self._TITLE).text
+        logger.info("Título de la página de inventario: '%s'", titulo)
+        return titulo
 
     def obtener_productos(self):
         """Devuelve la lista de elementos de producto visibles en el catálogo."""
@@ -30,6 +37,7 @@ class InventoryPage:
 
     def agregar_primer_producto(self):
         """Hace clic en el primer botón "Add to cart" disponible."""
+        logger.info("Agregando el primer producto al carrito")
         primer_boton = self.driver.find_elements(*self._ADD_BUTTONS)[0]
         primer_boton.click()
         return self
@@ -38,12 +46,15 @@ class InventoryPage:
         """Devuelve el número del globito del carrito; 0 si no hay globito."""
         try:
             badge = self.driver.find_element(*self._CART_BADGE)
-            return int(badge.text)
+            contador = int(badge.text)
         except:
-            return 0
+            contador = 0
+        logger.info("Contador del carrito: %s", contador)
+        return contador
 
     def ir_al_carrito(self):
         """Hace clic en el carrito y devuelve la CartPage."""
+        logger.info("Yendo al carrito")
         self.driver.find_element(*self._CART_LINK).click()
         # Importación lazy (adentro del método) para evitar dependencias circulares
         from pages.cart_page import CartPage
@@ -51,6 +62,7 @@ class InventoryPage:
 
     def hacer_logout(self):
         """Abre el menú lateral, espera el link de logout, lo clickea y devuelve la LoginPage."""
+        logger.info("Cerrando sesión")
         self.driver.find_element(*self._MENU_BUTTON).click()
         logout_link = self.wait.until(EC.element_to_be_clickable(self._LOGOUT_LINK))
         logout_link.click()
@@ -99,6 +111,7 @@ class InventoryPage:
 
     def agregar_producto_por_nombre(self, nombre: str):
         """Agrega al carrito el producto con ese nombre."""
+        logger.info("Agregando al carrito el producto '%s'", nombre)
         self._ejecutar_en_producto(
             nombre, lambda producto: producto.find_element(*self._ADD_BUTTONS).click()
         )
