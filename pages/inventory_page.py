@@ -1,7 +1,7 @@
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import Select, WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-
+from selenium.common.exceptions import StaleElementReferenceException
 
 class InventoryPage:
     # LOCATORS
@@ -80,20 +80,32 @@ class InventoryPage:
         primer_producto = self.obtener_productos()[0]
         return primer_producto.find_element(*self._ITEM_PRICE).text
 
-    def _obtener_producto_por_nombre(self, nombre: str):
-        """Busca en el catálogo el producto con ese nombre y devuelve su elemento."""
-        for producto in self.obtener_productos():
-            if producto.find_element(*self._ITEM_NAME).text == nombre:
-                return producto
-        raise ValueError(f"No se encontró el producto '{nombre}' en el catálogo")
+    def _ejecutar_en_producto(self, nombre: str, accion):
+        """Busca el producto por nombre y ejecuta accion(producto).
+
+        Si la página se vuelve a dibujar a mitad de camino (StaleElementReferenceException),
+        reintenta desde cero hasta 10 segundos en lugar de fallar.
+        """
+        def intento(driver):
+            for producto in driver.find_elements(*self._PRODUCTS):
+                if producto.find_element(*self._ITEM_NAME).text == nombre:
+                    return (accion(producto),)  # tupla: cuenta como "verdadero" aunque la acción devuelva None
+            return False  # todavía no está: seguir esperando
+
+        espera = WebDriverWait(
+            self.driver, 10, ignored_exceptions=[StaleElementReferenceException]
+        )
+        return espera.until(intento)[0]
 
     def agregar_producto_por_nombre(self, nombre: str):
         """Agrega al carrito el producto con ese nombre."""
-        producto = self._obtener_producto_por_nombre(nombre)
-        producto.find_element(*self._ADD_BUTTONS).click()  # el botón DENTRO de ese producto
+        self._ejecutar_en_producto(
+            nombre, lambda producto: producto.find_element(*self._ADD_BUTTONS).click()
+        )
         return self
 
     def obtener_precio_producto(self, nombre: str) -> str:
         """Devuelve el precio (con el $) del producto con ese nombre."""
-        producto = self._obtener_producto_por_nombre(nombre)
-        return producto.find_element(*self._ITEM_PRICE).text
+        return self._ejecutar_en_producto(
+            nombre, lambda producto: producto.find_element(*self._ITEM_PRICE).text
+        )
