@@ -15,6 +15,8 @@ nuevo y lo cierra al terminar.
 - **Selenium WebDriver**
 - **pytest-html**
 - **Git y GitHub**
+- **Requests** (pruebas de API)
+- **python-dotenv** (carga de la clave de API desde el archivo `.env`)
 
 ## Estructura del proyecto
 ```
@@ -31,12 +33,19 @@ nuevo y lo cierra al terminar.
 │   ├── test_catalogo.py
 │   ├── test_carrito.py
 │   └── test_carrito_json.py    # Carrito parametrizado con datos/productos.json
+├── tests_api/              # Tests de API (ReqRes)
+│   ├── conftest.py         # Fixture api_reqres (sesión con la clave)
+│   ├── test_login_api.py
+│   ├── test_users_api.py
+│   └── test_create_user_api.py
 ├── utils/
 │   ├── helpers.py          # Constantes, esperas y capturas
+│   ├── api_config.py       # URL base, timeout y lectura de la clave
 │   └── datos.py            # Lectura de los archivos CSV y JSON
 ├── reports/                # Reporte HTML y log de ejecución (se generan al correr)
 ├── conftest.py             # Fixtures: driver, credenciales_validas, usuario_logueado
 ├── pytest.ini              # Configuración de pytest y marcadores
+├── .env.example
 ├── requirements.txt
 └── README.md
 ```
@@ -56,6 +65,16 @@ pip install -r requirements.txt
 > Opcional (recomendado): crear antes un entorno virtual con `python -m venv .venv` y activarlo
 > (Mac/Linux: `source .venv/bin/activate`, Windows: `.venv\Scripts\activate`).
 
+## Configuración de la API key (tests de API)
+Los tests de API usan [ReqRes](https://reqres.in), que pide una clave gratuita:
+
+1. Registrate en https://app.reqres.in/ y copiá tu *key*
+2. Copiá el archivo modelo: `cp .env.example .env`
+3. Abrí `.env` y completá: `REQRES_API_KEY=tu_clave`
+
+El archivo `.env` está ignorado por Git: la clave no se sube al repositorio.
+Si falta la clave, los tests de API se omiten (`SKIPPED`) con un mensaje que lo indica.
+
 ## Ejecución de las pruebas
 Con el entorno virtual activado:
 ```bash
@@ -65,6 +84,8 @@ pytest -m login -v             # solo los tests de login
 pytest tests/test_carrito.py -v   # un archivo en particular
 pytest tests/test_login_csv.py -v     # login con datos del CSV
 pytest tests/test_carrito_json.py -v  # carrito con datos del JSON
+pytest -m api -v                  # solo los tests de API
+pytest tests/ tests_api/ -v       # UI + API
 ```
 
 Marcadores disponibles: `smoke`, `login`, `catalogo`, `carrito`

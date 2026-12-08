@@ -21,6 +21,14 @@ def driver():
     # chrome_options.add_argument("--headless")  # descomentar para correr sin ventana (CI/CD)
     chrome_options.add_argument("--no-sandbox")
     chrome_options.add_argument("--disable-dev-shm-usage")
+    # Apaga el gestor de contraseñas y el aviso de "contraseña filtrada" de Chrome,
+    # que aparece tras el login de SauceDemo y puede interferir con los clics
+    chrome_options.add_experimental_option("prefs", {
+        "credentials_enable_service": False,
+        "profile.password_manager_enabled": False,
+        "profile.password_manager_leak_detection": False,
+    })
+    chrome_options.add_argument("--disable-features=PasswordLeakDetection")
     driver = webdriver.Chrome(service=Service(), options=chrome_options)
     driver.maximize_window()
     driver.implicitly_wait(5)  # espera implícita del curso: red de seguridad para find_element
