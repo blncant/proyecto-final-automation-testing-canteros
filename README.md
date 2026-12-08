@@ -17,6 +17,7 @@ nuevo y lo cierra al terminar.
 - **Git y GitHub**
 - **Requests** (pruebas de API)
 - **python-dotenv** (carga de la clave de API desde el archivo `.env`)
+- **Faker** (datos de prueba aleatorios)
 
 ## Estructura del proyecto
 ```
@@ -37,6 +38,7 @@ nuevo y lo cierra al terminar.
 │   ├── conftest.py         # Fixture api_reqres (sesión con la clave)
 │   ├── test_login_api.py
 │   ├── test_users_api.py
+│   ├── test_post_lifecycle.py  # Ciclo POST -> PATCH -> DELETE (JSONPlaceholder)
 │   └── test_create_user_api.py
 ├── utils/
 │   ├── helpers.py          # Constantes, esperas y capturas
@@ -86,9 +88,10 @@ pytest tests/test_login_csv.py -v     # login con datos del CSV
 pytest tests/test_carrito_json.py -v  # carrito con datos del JSON
 pytest -m api -v                  # solo los tests de API
 pytest tests/ tests_api/ -v       # UI + API
+pytest -m e2e -v                  # solo el flujo completo POST -> PATCH -> DELETE
 ```
 
-Marcadores disponibles: `smoke`, `login`, `catalogo`, `carrito`
+Marcadores disponibles: `smoke`, `login`, `catalogo`, `carrito`, `api`, `e2e`
 (se listan con `pytest --markers`).
 
 ## Evidencias generadas
