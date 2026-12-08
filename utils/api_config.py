@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 load_dotenv()  # lee el archivo .env de la raíz y carga sus variables
 
 BASE_URL_REQRES = "https://reqres.in/api"
+BASE_URL_JSONPLACEHOLDER = "https://jsonplaceholder.typicode.com"
 TIMEOUT_API = 10  # segundos máximos de espera por respuesta
 
 
