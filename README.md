@@ -1,24 +1,26 @@
-# Pre-entrega QA Automation - Saucedemo
+# Framework de automatización de pruebas: UI (SauceDemo) y API (ReqRes y JSONPlaceholder)
 
 ## Propósito del proyecto
-Automatizar con Selenium WebDriver y Python las pruebas de UI del sitio
-[saucedemo.com](https://www.saucedemo.com) para el curso. El proyecto aplica el patrón
-**Page Object Model (POM)**: cada página del sitio tiene su propia clase en `pages/`, y los
-tests solo cuentan lo que el usuario hace, sin selectores ni detalles técnicos.
+Framework de pruebas automatizadas en Python que combina dos tipos de pruebas:
 
-Los tests son independientes entre sí: una fixture le entrega a cada test un navegador
-nuevo y lo cierra al terminar.
+- **UI**, con Selenium WebDriver sobre [saucedemo.com](https://www.saucedemo.com). Aplica el patrón
+  **Page Object Model (POM)**: cada página del sitio tiene su propia clase en `pages/`.
+- **API**, con la biblioteca Requests sobre [ReqRes](https://reqres.in) y
+  [JSONPlaceholder](https://jsonplaceholder.typicode.com).
+
+Los tests son independientes entre sí: una fixture le entrega a cada test de UI un navegador
+nuevo y lo cierra al terminar, así que la falla de uno no afecta a los demás.
 
 ## Tecnologías utilizadas
 - **Python 3**
 - **Pytest**
 - **Selenium WebDriver**
-- **pytest-html**
-- **Git y GitHub**
 - **Requests** (pruebas de API)
+- **pytest-html** (reporte HTML)
+- **pytest-rerunfailures** (reintento automático de tests que fallan)
 - **python-dotenv** (carga de la clave de API desde el archivo `.env`)
 - **Faker** (datos de prueba aleatorios)
-- **pytest-rerunfailures** (reintento automático de tests que fallan)
+- **Git y GitHub**
 
 ## Estructura del proyecto
 ```
@@ -29,27 +31,28 @@ nuevo y lo cierra al terminar.
 │   ├── login_page.py
 │   ├── inventory_page.py
 │   └── cart_page.py
-├── tests/                  # Tests, escritos con los Page Objects
+├── tests/                  # Tests de UI, escritos con los Page Objects
 │   ├── test_login.py
 │   ├── test_login_csv.py       # Login parametrizado con datos/login.csv
 │   ├── test_catalogo.py
 │   ├── test_carrito.py
 │   └── test_carrito_json.py    # Carrito parametrizado con datos/productos.json
-├── tests_api/              # Tests de API (ReqRes)
+├── tests_api/              # Tests de API (ReqRes y JSONPlaceholder)
 │   ├── conftest.py         # Fixture api_reqres (sesión con la clave)
 │   ├── test_login_api.py
 │   ├── test_users_api.py
 │   ├── test_post_lifecycle.py  # Ciclo POST -> PATCH -> DELETE (JSONPlaceholder)
 │   └── test_create_user_api.py
 ├── utils/
-│   ├── helpers.py          # Constantes, esperas y capturas
+│   ├── helpers.py          # Constantes, esperas y capturas de pantalla
 │   ├── api_config.py       # URL base, timeout y lectura de la clave
 │   └── datos.py            # Lectura de los archivos CSV y JSON
-├── reports/                # Reporte HTML y log de ejecución (se generan al correr)
+├── reports/                # Reporte HTML y capturas (se generan al correr)
 ├── logs/                   # Log de ejecución (se genera al correr)
-├── conftest.py             # Fixtures: driver, credenciales_validas, usuario_logueado
-├── pytest.ini              # Configuración de pytest y marcadores
-├── .env.example
+├── conftest.py             # Fixtures (driver, credenciales_validas, usuario_logueado)
+│                           # y hooks del reporte (metadatos y captura al fallar)
+├── pytest.ini              # Configuración de pytest, reporte, log y marcadores
+├── .env.example            # Plantilla para la clave de API
 ├── requirements.txt
 └── README.md
 ```
@@ -64,48 +67,52 @@ casos sin tocar el código de los tests:
 Requisitos previos: **Python 3**, **Google Chrome** y **Git**.
 
 ```bash
+git clone <URL-del-repositorio>
+cd <carpeta-del-proyecto>
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
-> Opcional (recomendado): crear antes un entorno virtual con `python -m venv .venv` y activarlo
-> (Mac/Linux: `source .venv/bin/activate`, Windows: `.venv\Scripts\activate`).
 
-## Configuración de la API key (tests de API)
-Los tests de API usan [ReqRes](https://reqres.in), que pide una clave gratuita:
+## Configuración de la API key (pruebas de API con ReqRes)
+ReqRes requiere una API key gratuita. Para correr los tests de `tests_api/`:
 
-1. Registrate en https://app.reqres.in/ y copiá tu *key*
-2. Copiá el archivo modelo: `cp .env.example .env`
-3. Abrí `.env` y completá: `REQRES_API_KEY=tu_clave`
+1. Creá una cuenta gratis en https://reqres.in y generá tu key.
+2. Copiá `.env.example` como `.env`.
+3. Pegá tu key en el `.env`, en la variable `REQRES_API_KEY`.
 
-El archivo `.env` está ignorado por Git: la clave no se sube al repositorio.
-Si falta la clave, los tests de API se omiten (`SKIPPED`) con un mensaje que lo indica.
+Si no hay key, los tests que dependen de ReqRes se omiten (skip) y el resto corre normal.
+El archivo `.env` está en `.gitignore`: nunca se sube al repositorio.
 
 ## Ejecución de las pruebas
 Con el entorno virtual activado:
 ```bash
-pytest -v                      # todos los tests
-pytest -m smoke -v             # solo los tests críticos (smoke)
-pytest -m login -v             # solo los tests de login
+pytest -v                         # todos los tests (UI + API)
+pytest -m smoke -v                # solo los tests críticos (smoke)
+pytest -m login -v                # solo los tests de login
+pytest tests/ -v                  # solo UI
+pytest tests_api/ -v              # solo API
 pytest tests/test_carrito.py -v   # un archivo en particular
 pytest tests/test_login_csv.py -v     # login con datos del CSV
 pytest tests/test_carrito_json.py -v  # carrito con datos del JSON
 pytest -m api -v                  # solo los tests de API
-pytest tests/ tests_api/ -v       # UI + API
 pytest -m e2e -v                  # solo el flujo completo POST -> PATCH -> DELETE
 ```
 
-Marcadores disponibles: `smoke`, `login`, `catalogo`, `carrito`, `api`, `e2e`
-(se listan con `pytest --markers`).
-
-## Reportes y logs
-Después de cada corrida se generan:
-- `reports/reporte.html`: reporte en un único archivo HTML.
-- `reports/capturas/`: capturas de pantalla (`.png`) de los tests de UI que fallan, con el nombre del test y la fecha y hora.
-- `logs/ejecucion.log`: log de toda la corrida, con la hora y el nivel (INFO, ERROR) de cada paso.
 
 ## Cómo interpretar los reportes
-Abrí `reports/reporte.html` en el navegador:
-- Arriba están el título y el bloque *Environment* (autor, proyecto y versiones).
-- La tabla lista cada test con su resultado (`Passed`, `Failed`, `Rerun`, `Skipped`) y su duración.
-- Al hacer clic en una fila se expande. En los tests de UI que fallan se ve la captura de pantalla del momento del error, y en todos se ve el log de esa prueba.
-- Un test que falla se reintenta una vez: el primer intento aparece como `Rerun` y el segundo, con el resultado final. Si falla de nuevo, queda como `Failed`.
-- Los tests de API figuran como `Skipped` si falta la clave en `.env`.
+
+- **`reports/reporte.html`**: reporte en un único archivo HTML, para abrir con el navegador.
+  Muestra el resumen (cuántos tests pasaron, fallaron o se reintentaron) y la lista de todos los
+  tests con su estado, su duración y los metadatos de la corrida (autor y proyecto). Los estados son:
+  - **Passed**: el test pasó.
+  - **Failed**: el test falló. Al expandir la fila se ve el detalle del error y la
+    **captura de pantalla** del navegador en el momento de la falla (en los tests de UI).
+  - **Rerun**: el test falló, se reintentó automáticamente una vez y se muestra el intento fallido.
+- **`reports/capturas/`**: las mismas capturas como archivos PNG, con el nombre del test y la
+  fecha y hora (`nombre_AAAAMMDD_HHMMSS.png`).
+- **`logs/ejecucion.log`**: registro de toda la corrida. Cada línea trae fecha y hora, nivel
+  (INFO, ERROR), módulo que la escribió y mensaje. Sirve para reconstruir qué hizo cada test.
+  Las fallas aparecen como `Test fallido: <nombre del test>` con el motivo del error debajo.
+
+Los archivos de `reports/` y `logs/` se regeneran en cada corrida y no se suben a Git.
