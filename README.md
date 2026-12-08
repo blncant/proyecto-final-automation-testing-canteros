@@ -18,6 +18,7 @@ nuevo y lo cierra al terminar.
 - **Requests** (pruebas de API)
 - **python-dotenv** (carga de la clave de API desde el archivo `.env`)
 - **Faker** (datos de prueba aleatorios)
+- **pytest-rerunfailures** (reintento automático de tests que fallan)
 
 ## Estructura del proyecto
 ```
@@ -45,6 +46,7 @@ nuevo y lo cierra al terminar.
 │   ├── api_config.py       # URL base, timeout y lectura de la clave
 │   └── datos.py            # Lectura de los archivos CSV y JSON
 ├── reports/                # Reporte HTML y log de ejecución (se generan al correr)
+├── logs/                   # Log de ejecución (se genera al correr)
 ├── conftest.py             # Fixtures: driver, credenciales_validas, usuario_logueado
 ├── pytest.ini              # Configuración de pytest y marcadores
 ├── .env.example
@@ -94,6 +96,16 @@ pytest -m e2e -v                  # solo el flujo completo POST -> PATCH -> DELE
 Marcadores disponibles: `smoke`, `login`, `catalogo`, `carrito`, `api`, `e2e`
 (se listan con `pytest --markers`).
 
-## Evidencias generadas
-- `reports/reporte.html`: reporte con el resultado de cada test
-- `reports/ejecucion.log`: log de la ejecución
+## Reportes y logs
+Después de cada corrida se generan:
+- `reports/reporte.html`: reporte en un único archivo HTML.
+- `reports/capturas/`: capturas de pantalla (`.png`) de los tests de UI que fallan, con el nombre del test y la fecha y hora.
+- `logs/ejecucion.log`: log de toda la corrida, con la hora y el nivel (INFO, ERROR) de cada paso.
+
+## Cómo interpretar los reportes
+Abrí `reports/reporte.html` en el navegador:
+- Arriba están el título y el bloque *Environment* (autor, proyecto y versiones).
+- La tabla lista cada test con su resultado (`Passed`, `Failed`, `Rerun`, `Skipped`) y su duración.
+- Al hacer clic en una fila se expande. En los tests de UI que fallan se ve la captura de pantalla del momento del error, y en todos se ve el log de esa prueba.
+- Un test que falla se reintenta una vez: el primer intento aparece como `Rerun` y el segundo, con el resultado final. Si falla de nuevo, queda como `Failed`.
+- Los tests de API figuran como `Skipped` si falta la clave en `.env`.
